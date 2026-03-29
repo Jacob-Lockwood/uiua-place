@@ -11,8 +11,9 @@ SendSSEHeader ← Http!(
   &w"\r\n\r\n"⊸&w RawResponseHeader!(Dump New) 200 Headers!(
     Default
     Add "X-Accel-Buffering" "no"
-    Add "Content-Type" "text/event-stream"
     Add "Cache-Control" "no-cache"
+    Add "Content-Type" "text/event-stream"
+    Add "Connection" "keep-alive"
   )
 )
 # send SSE messages within the function body. calls ^ with `Request.StreamHandle`
@@ -45,6 +46,10 @@ PatchElements ← (
   ⍜°/$"_\n_"⍚$"data: elements _" Html.ToString
   &w $"event: datastar-patch-elements\n_\n\n"
 )
+# ? SignalsMap Stream
+PatchSignals = (
+  &w $"event: datastar-patch-signals\ndata: signals _\n\n" json
+)
 # make a data-attribute setter.
 # `CamelCase` → `kebab-case`; `Prop!Mod` → `prop:mod`
 D! ←^ (
@@ -57,3 +62,5 @@ AddAttr ← ⍜(⊙⊙Element.Tag.Attrs|insert∩□)
 Text! ← AddAttr "data-text" ⊙(^ "")
 # IP ? Request
 ReqIP ← ↙⊸˜⨂@:&tcpaddr Request.StreamHandle
+# Map ? Request
+Signals = unjson Http.QueryValues.GetOne"datastar" Request.Query
